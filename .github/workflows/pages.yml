@@ -1,0 +1,34 @@
+name: Publicar site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Montar site estatico
+        run: |
+          mkdir -p _site/src
+          cp -R public/. _site/
+          cp -R src/. _site/src/
+          find _site -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' \) -exec sed -i -e 's|"/assets/|"assets/|g' -e "s|'/assets/|'assets/|g" -e 's|"/src/|"src/|g' -e "s|'/src/|'src/|g" -e 's|"/fonts/|"fonts/|g' -e "s|'/fonts/|'fonts/|g" -e 's|url(/assets/|url(assets/|g' -e 's|url(/src/|url(src/|g' -e 's|url(/fonts/|url(fonts/|g' {} +
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
